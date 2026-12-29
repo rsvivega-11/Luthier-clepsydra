@@ -778,6 +778,7 @@ function startGame() {
   clepsydraOverlay.hidden = true;
   pausedByClepsydra = false;
   window.dispatchEvent(new Event("clepsydra:closed"));
+  window.dispatchEvent(new Event("clepsydra:reset"));
   keys.clear();
   tools.forEach((tool) => {
     tool.found = false;

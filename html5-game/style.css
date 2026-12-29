@@ -286,12 +286,30 @@ canvas {
   background: #e6d1ad;
 }
 
+.clepsydra-gate-button {
+  background: #ad7a40;
+}
+
+.clepsydra-gate-button:hover {
+  background: #926538;
+}
+
 .clepsydra-actions p {
   flex: 1 1 260px;
   margin: 0;
   color: #765d45;
   font-size: 0.82rem;
   line-height: 1.45;
+}
+
+#clepsydra-status[data-state="correct"] {
+  color: #3f7043;
+  font-weight: 800;
+}
+
+#clepsydra-status[data-state="incorrect"] {
+  color: #a63f32;
+  font-weight: 800;
 }
 
 .game__card {

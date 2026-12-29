@@ -11,6 +11,7 @@ const receiverStartSetting = document.querySelector("#receiver-start-setting");
 const crestSetting = document.querySelector("#crest-setting");
 const flowSetting = document.querySelector("#flow-setting");
 const runMeterButton = document.querySelector("#meter-run");
+const gateStrikeButton = document.querySelector("#gate-strike");
 const resetVesselsButton = document.querySelector("#meter-reset");
 const measureReadout = document.querySelector("#measure-readout");
 const beatReadout = document.querySelector("#beat-readout");
@@ -28,13 +29,20 @@ const receiverVessel = { x: 516, y: 210, width: 110, height: 112 };
 let sourceLevel = Number(supplyStartSetting.value);
 let receiverLevel = Number(receiverStartSetting.value);
 let beatsPlayed = 0;
+let currentBeatIndex = -1;
 let meterRunning = false;
 let spilled = false;
+let cycleFinished = false;
+let gateOpen = false;
+let gateFeedback = "";
+let gateFeedbackLabel = "";
 let beatAccumulator = 0;
 let lastFrame = 0;
-let dripFlash = 0;
-let siphonFlash = 0;
+let lastBeatAt = 0;
 let animationFrame = 0;
+let gateFeedbackTimeout = 0;
+let siphonTransfer = null;
+const drips = [];
 
 const settings = [
   meterSetting,
@@ -80,9 +88,9 @@ function updateReadouts() {
   const meter = getMeter();
   const measure = Math.min(Math.floor(beatsPlayed / meter) + 1, beatCountPerMeasure);
   measureReadout.textContent = `${measure} / ${beatCountPerMeasure}`;
-  beatReadout.textContent = beatsPlayed === 0
+  beatReadout.textContent = currentBeatIndex < 0
     ? "Ready"
-    : `${((beatsPlayed - 1) % meter) + 1} / ${meter}`;
+    : `${currentBeatIndex + 1} / ${meter}`;
   supplyReadout.textContent = `${Math.round(sourceLevel)}%`;
   receiverReadout.textContent = `${Math.round(receiverLevel)}%`;
 }
@@ -147,10 +155,65 @@ function drawVessel(vessel, level, label, markerLevel, markerLabel) {
   }
 }
 
+function drawGate() {
+  const context = mechanismContext;
+  const gateLevelY = receiverVessel.y + receiverVessel.height * (1 - receiverTarget / 100);
+  const gateColor = gateOpen
+    ? "#547451"
+    : gateFeedback === "incorrect"
+      ? "#b34e3d"
+      : "#745238";
+
+  context.strokeStyle = gateOpen ? "#65a9a0" : "#7c897d";
+  context.lineWidth = 8;
+  context.beginPath();
+  context.moveTo(receiverVessel.x + receiverVessel.width, gateLevelY);
+  context.lineTo(710, gateLevelY);
+  context.stroke();
+
+  context.fillStyle = "#705039";
+  context.fillRect(670, 210, 8, 92);
+  context.fillRect(700, 210, 8, 92);
+  context.save();
+  context.translate(685, gateLevelY);
+  context.rotate(gateOpen ? -Math.PI / 3 : 0);
+  context.fillStyle = gateColor;
+  roundedRect(-6, -34, 12, 68, 3);
+  context.fill();
+  context.restore();
+
+  if (gateOpen) {
+    context.strokeStyle = "#58aeb0";
+    context.lineWidth = 5;
+    context.beginPath();
+    context.moveTo(710, gateLevelY);
+    context.lineTo(747, gateLevelY);
+    context.stroke();
+  }
+
+  const label = gateOpen
+    ? "OPEN - ON BEAT"
+    : gateFeedback === "incorrect"
+      ? gateFeedbackLabel
+      : "GATE CLOSED";
+  context.fillStyle = gateOpen
+    ? "#3f7043"
+    : gateFeedback === "incorrect"
+      ? "#a63f32"
+      : "#765d45";
+  roundedRect(642, 179, 105, 22, 8);
+  context.fill();
+  context.fillStyle = "#fff7e7";
+  context.font = "700 9px system-ui, sans-serif";
+  context.textAlign = "center";
+  context.fillText(label, 694, 193);
+  context.textAlign = "start";
+}
+
 function drawMechanism() {
   const context = mechanismContext;
   const meter = getMeter();
-  const beatInMeasure = beatsPlayed === 0 ? -1 : (beatsPlayed - 1) % meter;
+  const beatInMeasure = currentBeatIndex;
 
   const background = context.createLinearGradient(0, 0, mechanismWidth, mechanismHeight);
   background.addColorStop(0, "#eee0c4");
@@ -234,7 +297,7 @@ function drawMechanism() {
   context.lineTo(259, 208);
   context.stroke();
 
-  context.strokeStyle = siphonFlash > 0 ? "#65b9ae" : "#71827a";
+  context.strokeStyle = siphonTransfer ? "#65b9ae" : "#71827a";
   context.lineWidth = 9;
   context.beginPath();
   context.moveTo(260, 268);
@@ -244,7 +307,7 @@ function drawMechanism() {
   context.quadraticCurveTo(570, 151, 570, 176);
   context.lineTo(570, 267);
   context.stroke();
-  context.strokeStyle = siphonFlash > 0 ? "#d9fff0" : "#dce8df";
+  context.strokeStyle = siphonTransfer ? "#d9fff0" : "#dce8df";
   context.lineWidth = 3;
   context.beginPath();
   context.moveTo(260, 268);
@@ -258,19 +321,36 @@ function drawMechanism() {
 
   drawVessel(sourceVessel, sourceLevel, "SUPPLY", Number(crestSetting.value), `CREST ${crestSetting.value}%`);
   drawVessel(receiverVessel, receiverLevel, "RECEIVER", receiverTarget, "TARGET 80%");
+  drawGate();
 
-  if (dripFlash > 0) {
-    const dropY = 188 + (1 - dripFlash) * 18;
+  for (const drip of drips) {
+    const progress = Math.min(drip.elapsed / drip.duration, 1);
+    const waterTop = sourceVessel.y + sourceVessel.height * (1 - sourceLevel / 100);
+    const dropY = 190 + progress * Math.max(18, waterTop - 190);
     context.fillStyle = "#54a9aa";
     context.beginPath();
     context.ellipse(259, dropY, 4, 7, 0, 0, Math.PI * 2);
     context.fill();
   }
 
-  if (siphonFlash > 0) {
+  if (siphonTransfer) {
+    const routeProgress = siphonTransfer.elapsed / siphonTransfer.duration;
+    const routeLength = 543;
+    const routeDistance = routeProgress * routeLength;
+    let siphonX = 260;
+    let siphonY = 268;
+    if (routeDistance <= 117) {
+      siphonY -= routeDistance;
+    } else if (routeDistance <= 427) {
+      siphonX += routeDistance - 117;
+      siphonY = 151;
+    } else {
+      siphonX = 570;
+      siphonY = 151 + routeDistance - 427;
+    }
     context.fillStyle = "#e7fff0";
     context.beginPath();
-    context.arc(570, 197 + (1 - siphonFlash) * 22, 4, 0, Math.PI * 2);
+    context.arc(siphonX, siphonY, 4, 0, Math.PI * 2);
     context.fill();
   }
 
@@ -287,53 +367,173 @@ function drawMechanism() {
 function resetVessels() {
   meterRunning = false;
   window.cancelAnimationFrame(animationFrame);
+  window.clearTimeout(gateFeedbackTimeout);
   beatsPlayed = 0;
+  currentBeatIndex = -1;
   sourceLevel = Number(supplyStartSetting.value);
   receiverLevel = Number(receiverStartSetting.value);
   spilled = false;
+  cycleFinished = false;
+  gateOpen = false;
+  gateFeedback = "";
+  gateFeedbackLabel = "";
   beatAccumulator = 0;
-  dripFlash = 0;
-  siphonFlash = 0;
+  lastBeatAt = 0;
+  siphonTransfer = null;
+  drips.length = 0;
   runMeterButton.textContent = "Run meter";
+  runMeterButton.disabled = false;
+  gateStrikeButton.disabled = false;
+  statusMessage.dataset.state = "";
   settings.forEach((setting) => {
     setting.disabled = false;
   });
-  statusMessage.textContent = "Set the vessel starts and run four measures. Match the receiver to 80%.";
+  statusMessage.textContent = "Run four measures, match the receiver to 80%, then strike the gate on a beat.";
   updateSettingLabels();
   drawMechanism();
 }
 
 function completeCycle() {
-  meterRunning = false;
-  settings.forEach((setting) => {
-    setting.disabled = false;
-  });
-  runMeterButton.textContent = "Run again";
-  const isBalanced = Math.abs(receiverLevel - receiverTarget) <= 5 && !spilled;
+  cycleFinished = true;
+  gateFeedback = "";
+  gateFeedbackLabel = "";
+  window.clearTimeout(gateFeedbackTimeout);
+  statusMessage.dataset.state = "";
+  const isBalanced = Math.abs(receiverLevel - receiverTarget) <= 4 && !spilled;
   statusMessage.textContent = isBalanced
-    ? `Balanced! The receiver finished at ${Math.round(receiverLevel)}%, right on the clepsydra mark.`
-    : `The receiver finished at ${Math.round(receiverLevel)}%. Adjust the meter, drip, or vessel starts and try again.`;
+    ? `Target matched at ${Math.round(receiverLevel)}%. Strike the gate on a meter beat.`
+    : `Cycle complete at ${Math.round(receiverLevel)}%. Adjust the settings and reset to reach 80%.`;
 }
 
-function advanceBeat() {
-  beatsPlayed += 1;
-  dripFlash = 1;
-  const dripAmount = Number(dripSetting.value);
-  if (sourceLevel + dripAmount > 100) spilled = true;
-  sourceLevel = Math.min(100, sourceLevel + dripAmount);
-
-  if (sourceLevel >= Number(crestSetting.value)) {
-    const flowAmount = Number(flowSetting.value);
-    if (receiverLevel + flowAmount > 100) spilled = true;
-    const transfer = Math.min(flowAmount, sourceLevel, 100 - receiverLevel);
-    sourceLevel -= transfer;
-    receiverLevel += transfer;
-    siphonFlash = 1;
+function advanceBeat(timestamp) {
+  currentBeatIndex = (currentBeatIndex + 1) % getMeter();
+  lastBeatAt = timestamp;
+  if (beatsPlayed >= getTotalBeats()) {
+    updateReadouts();
+    return;
   }
 
-  if (beatsPlayed >= getTotalBeats()) completeCycle();
+  beatsPlayed += 1;
+  const waterDepth = sourceVessel.height * (1 - sourceLevel / 100);
+  const duration = Math.max(0.18, Math.min(0.5, 0.12 + waterDepth / 360));
+  drips.push({
+    amount: Number(dripSetting.value),
+    elapsed: 0,
+    duration
+  });
+  if (beatsPlayed >= getTotalBeats()) {
+    statusMessage.textContent = "The final drip is falling. Waiting for the siphon to settle.";
+  }
   updateReadouts();
   drawMechanism();
+}
+
+function showGateFeedback(type, label, message) {
+  window.clearTimeout(gateFeedbackTimeout);
+  gateFeedback = type;
+  gateFeedbackLabel = label;
+  statusMessage.dataset.state = type;
+  statusMessage.textContent = message;
+  drawMechanism();
+
+  if (type === "incorrect") {
+    gateFeedbackTimeout = window.setTimeout(() => {
+      if (gateFeedback === "incorrect") {
+        gateFeedback = "";
+        gateFeedbackLabel = "";
+        drawMechanism();
+      }
+    }, 900);
+  }
+}
+
+function attemptGate() {
+  if (gateOpen) {
+    statusMessage.textContent = "The gate is already open. Reset the vessels to try again.";
+    return;
+  }
+  if (!meterRunning || lastBeatAt === 0) {
+    showGateFeedback("incorrect", "NO METER", "Start the meter before striking the gate.");
+    return;
+  }
+
+  const levelDifference = receiverLevel - receiverTarget;
+  if (Math.abs(levelDifference) > 4) {
+    const label = levelDifference < 0 ? "TOO LOW" : "TOO HIGH";
+    showGateFeedback("incorrect", label, `Incorrect level: receiver is ${Math.round(receiverLevel)}%; target is 80%.`);
+    return;
+  }
+
+  const beatInterval = 60000 / Number(tempoSetting.value);
+  const beatPhase = (performance.now() - lastBeatAt) % beatInterval;
+  const timingError = Math.min(beatPhase, beatInterval - beatPhase);
+  const timingWindow = Math.min(170, beatInterval * 0.23);
+  if (timingError > timingWindow) {
+    const timingLabel = beatPhase < beatInterval / 2 ? "LATE" : "EARLY";
+    showGateFeedback("incorrect", timingLabel, `Incorrect timing: ${timingLabel.toLowerCase()} press. Strike on the glowing fret beat.`);
+    return;
+  }
+
+  window.clearTimeout(gateFeedbackTimeout);
+  gateOpen = true;
+  gateFeedback = "correct";
+  gateFeedbackLabel = "ON BEAT";
+  statusMessage.dataset.state = "correct";
+  statusMessage.textContent = `Correct timing! Gate open at ${Math.round(receiverLevel)}%.`;
+  meterRunning = false;
+  window.cancelAnimationFrame(animationFrame);
+  runMeterButton.textContent = "Gate open";
+  runMeterButton.disabled = true;
+  gateStrikeButton.disabled = true;
+  drawMechanism();
+}
+
+function startSiphonTransfer() {
+  const flowAmount = Number(flowSetting.value);
+  if (receiverLevel + flowAmount > 100) spilled = true;
+  const amount = Math.min(flowAmount, sourceLevel, 100 - receiverLevel);
+  if (amount <= 0) return;
+  siphonTransfer = {
+    amount,
+    duration: 0.5,
+    elapsed: 0,
+    transferred: 0
+  };
+}
+
+function applyDrip(amount) {
+  if (sourceLevel + amount > 100) spilled = true;
+  sourceLevel = Math.min(100, sourceLevel + amount);
+  if (!siphonTransfer && sourceLevel >= Number(crestSetting.value)) {
+    startSiphonTransfer();
+  }
+}
+
+function updateWaterFlow(delta) {
+  for (let index = drips.length - 1; index >= 0; index -= 1) {
+    const drip = drips[index];
+    drip.elapsed += delta;
+    if (drip.elapsed >= drip.duration) {
+      applyDrip(drip.amount);
+      drips.splice(index, 1);
+    }
+  }
+
+  if (siphonTransfer) {
+    siphonTransfer.elapsed = Math.min(siphonTransfer.elapsed + delta, siphonTransfer.duration);
+    const progress = siphonTransfer.elapsed / siphonTransfer.duration;
+    const targetTransferred = siphonTransfer.amount * progress;
+    const transferStep = targetTransferred - siphonTransfer.transferred;
+    const amountMoved = Math.min(transferStep, sourceLevel, 100 - receiverLevel);
+    sourceLevel -= amountMoved;
+    receiverLevel += amountMoved;
+    siphonTransfer.transferred += amountMoved;
+    if (progress >= 1) siphonTransfer = null;
+  }
+
+  if (!siphonTransfer && sourceLevel >= Number(crestSetting.value)) {
+    startSiphonTransfer();
+  }
 }
 
 function meterLoop(timestamp) {
@@ -341,13 +541,16 @@ function meterLoop(timestamp) {
   const delta = Math.min((timestamp - lastFrame) / 1000, 0.1);
   lastFrame = timestamp;
   beatAccumulator += delta;
-  dripFlash = Math.max(0, dripFlash - delta * 3);
-  siphonFlash = Math.max(0, siphonFlash - delta * 2);
 
   const beatInterval = 60 / Number(tempoSetting.value);
   while (beatAccumulator >= beatInterval && meterRunning) {
     beatAccumulator -= beatInterval;
-    advanceBeat();
+    advanceBeat(timestamp - beatAccumulator * 1000);
+  }
+
+  updateWaterFlow(delta);
+  if (beatsPlayed >= getTotalBeats() && drips.length === 0 && !siphonTransfer && !cycleFinished) {
+    completeCycle();
   }
 
   drawMechanism();
@@ -358,15 +561,17 @@ function toggleMeter() {
   if (meterRunning) {
     meterRunning = false;
     window.cancelAnimationFrame(animationFrame);
+    lastBeatAt = 0;
     runMeterButton.textContent = "Resume meter";
     statusMessage.textContent = "Meter paused. Resume or reset the vessels.";
+    statusMessage.dataset.state = "";
     settings.forEach((setting) => {
       setting.disabled = false;
     });
     return;
   }
 
-  if (beatsPlayed >= getTotalBeats()) resetVessels();
+  if (gateOpen) return;
   meterRunning = true;
   lastFrame = performance.now();
   runMeterButton.textContent = "Pause meter";
@@ -381,8 +586,10 @@ function pauseMeter() {
   if (!meterRunning) return;
   meterRunning = false;
   window.cancelAnimationFrame(animationFrame);
+  lastBeatAt = 0;
   runMeterButton.textContent = "Resume meter";
   statusMessage.textContent = "Meter paused while you return to the workshop.";
+  statusMessage.dataset.state = "";
   settings.forEach((setting) => {
     setting.disabled = false;
   });
@@ -399,12 +606,21 @@ for (const setting of settings) {
 }
 
 runMeterButton.addEventListener("click", toggleMeter);
+gateStrikeButton.addEventListener("click", attemptGate);
 resetVesselsButton.addEventListener("click", resetVessels);
 closeMechanismButton.addEventListener("click", () => {
   window.dispatchEvent(new Event("clepsydra:close-request"));
 });
 window.addEventListener("clepsydra:opened", drawMechanism);
 window.addEventListener("clepsydra:closed", pauseMeter);
+window.addEventListener("clepsydra:reset", resetVessels);
+window.addEventListener("keydown", (event) => {
+  if (mechanismOverlay.hidden || event.key !== " ") return;
+  const activeElement = event.target;
+  if (activeElement instanceof HTMLElement && ["BUTTON", "INPUT", "SELECT"].includes(activeElement.tagName)) return;
+  event.preventDefault();
+  if (!event.repeat) attemptGate();
+});
 window.addEventListener("resize", resizeMechanismCanvas);
 
 updateSettingLabels();

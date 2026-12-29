@@ -53,9 +53,9 @@
             <button type="button" class="clepsydra-close" id="clepsydra-close">Close</button>
           </header>
 
-          <p class="clepsydra-intro">Each meter beat sends a measured drip into the supply vessel. Prime the siphon and tune the flow to finish four measures at the receiver's 80% mark.</p>
+          <p class="clepsydra-intro">Each meter beat sends a measured drip into the supply vessel. Match the receiver to 80%, then strike the gate on a beat with Space or the button below.</p>
 
-          <canvas id="clepsydra-canvas" width="760" height="340" aria-label="Animated fretboard meter, drip line, siphon, supply vessel, and receiver vessel"></canvas>
+          <canvas id="clepsydra-canvas" width="760" height="340" aria-label="Animated fretboard meter, drip line, siphon, water vessels, and a timed sluice gate"></canvas>
 
           <div class="clepsydra-readouts" aria-live="polite">
             <p>Measure <strong id="measure-readout">1 / 4</strong></p>
@@ -93,15 +93,16 @@
               <input id="crest-setting" type="range" min="40" max="85" value="72">
             </label>
             <label class="clepsydra-field">
-              <span>Siphon flow <output id="flow-value">20 ml/beat</output></span>
-              <input id="flow-setting" type="range" min="5" max="30" value="20">
+              <span>Siphon flow <output id="flow-value">40 ml/beat</output></span>
+              <input id="flow-setting" type="range" min="5" max="50" value="40">
             </label>
           </div>
 
           <div class="clepsydra-actions">
             <button type="button" id="meter-run">Run meter</button>
+            <button type="button" class="clepsydra-gate-button" id="gate-strike">Strike gate (Space)</button>
             <button type="button" class="clepsydra-secondary" id="meter-reset">Reset vessels</button>
-            <p id="clepsydra-status" role="status">Set the vessel starts and run four measures. Match the receiver to 80%.</p>
+            <p id="clepsydra-status" role="status">Run four measures, match the receiver to 80%, then strike the gate on a beat.</p>
           </div>
         </section>
       </div>
