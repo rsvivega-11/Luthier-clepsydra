@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#10172a">
-    <title>Star Catcher</title>
+    <meta name="theme-color" content="#4a3326">
+    <title>Luthier's Workshop</title>
     <link rel="stylesheet" href="style.css">
     <script src="game.js" defer></script>
   </head>
@@ -12,32 +12,32 @@
     <main class="game">
       <header class="game__header">
         <div>
-          <p class="eyebrow">A tiny arcade game</p>
-          <h1>Star Catcher</h1>
+          <p class="eyebrow">A little luthier challenge</p>
+          <h1>Luthier's Workshop</h1>
         </div>
         <div class="game__stats" aria-live="polite">
-          <p>Score <strong id="score">0</strong></p>
-          <p>Lives <strong id="lives">3</strong></p>
+          <p>Tools found <strong id="found">0 / 5</strong></p>
+          <p>Time <strong id="time">45s</strong></p>
         </div>
       </header>
 
-      <section class="game__board" aria-label="Game area">
-        <canvas id="game-canvas" width="720" height="480" aria-label="Catch the falling stars with your basket">
+      <section class="game__board" aria-label="Acoustic guitar workshop game">
+        <canvas id="game-canvas" width="900" height="560" aria-label="Illustrated acoustic guitar workshop bench. Find and click or tap the five workshop tools.">
           Your browser does not support the HTML canvas element.
         </canvas>
         <div class="game__overlay" id="game-overlay">
           <div class="game__card">
-            <p class="eyebrow">Ready when you are</p>
-            <h2 id="overlay-title">Catch the stars</h2>
-            <p id="overlay-message">Move your basket and catch as many stars as you can.</p>
+            <p class="eyebrow">A quiet day in the shop</p>
+            <h2 id="overlay-title">Ready the workbench</h2>
+            <p id="overlay-message">Find the hammer, chisel, hand plane, brush, and ruler hidden around the bench. You have 45 seconds.</p>
             <button id="start-button" type="button">Start game</button>
           </div>
         </div>
       </section>
 
       <footer class="game__footer">
-        <p>Move with <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></p>
-        <p>On touch screens, drag the basket</p>
+        <p>Click or tap each tool on the workbench</p>
+        <p>Find all five before the timer runs out</p>
       </footer>
     </main>
   </body>
