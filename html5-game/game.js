@@ -6,6 +6,7 @@ const overlay = document.querySelector("#game-overlay");
 const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
 const startButton = document.querySelector("#start-button");
+const clepsydraOverlay = document.querySelector("#clepsydra-overlay");
 const touchControlButtons = document.querySelectorAll("[data-control]");
 
 const width = 900;
@@ -39,6 +40,7 @@ let running = false;
 let timeLeft = duration;
 let lastFrame = 0;
 let animationFrame = 0;
+let pausedByClepsydra = false;
 
 function roundedRect(x, y, rectWidth, rectHeight, radius) {
   context.beginPath();
@@ -330,6 +332,17 @@ function drawGuitar() {
     context.beginPath();
     context.arc(704, 404 + offset, 2.2, 0, Math.PI * 2);
     context.fill();
+  }
+
+  if (running && isNearSoundboard()) {
+    context.fillStyle = "#486448";
+    roundedRect(418, 476, 88, 19, 8);
+    context.fill();
+    context.fillStyle = "#fff7e7";
+    context.font = "bold 9px system-ui, sans-serif";
+    context.textAlign = "center";
+    context.fillText("E - WATER CLOCK", 462, 489);
+    context.textAlign = "start";
   }
 }
 
@@ -625,6 +638,15 @@ function collectTool(tool) {
   drawGame();
 }
 
+function getSoundboardDistance() {
+  const playerCenterY = player.y + player.height / 2;
+  return Math.hypot(461 - player.x, 433 - playerCenterY);
+}
+
+function isNearSoundboard() {
+  return getSoundboardDistance() <= 96;
+}
+
 function getNearbyTool() {
   const playerCenterY = player.y + player.height / 2;
   return tools
@@ -639,7 +661,41 @@ function getNearbyTool() {
 
 function interactWithNearbyTool() {
   const nearbyTool = getNearbyTool();
+  const soundboardDistance = getSoundboardDistance();
+  if (soundboardDistance <= 96) {
+    const playerCenterY = player.y + player.height / 2;
+    const toolDistance = nearbyTool
+      ? Math.hypot(nearbyTool.x - player.x, nearbyTool.y - playerCenterY)
+      : Infinity;
+    if (soundboardDistance <= toolDistance) {
+      openClepsydra();
+      return;
+    }
+  }
   if (nearbyTool) collectTool(nearbyTool);
+}
+
+function openClepsydra() {
+  if (!running) return;
+  window.cancelAnimationFrame(animationFrame);
+  running = false;
+  pausedByClepsydra = true;
+  keys.clear();
+  clepsydraOverlay.hidden = false;
+  window.dispatchEvent(new Event("clepsydra:opened"));
+}
+
+function closeClepsydra() {
+  if (clepsydraOverlay.hidden) return;
+  clepsydraOverlay.hidden = true;
+  window.dispatchEvent(new Event("clepsydra:closed"));
+
+  if (pausedByClepsydra && timeLeft > 0) {
+    pausedByClepsydra = false;
+    running = true;
+    lastFrame = performance.now();
+    animationFrame = window.requestAnimationFrame(gameLoop);
+  }
 }
 
 function updatePlayer(delta) {
@@ -719,6 +775,9 @@ function gameLoop(timestamp) {
 
 function startGame() {
   window.cancelAnimationFrame(animationFrame);
+  clepsydraOverlay.hidden = true;
+  pausedByClepsydra = false;
+  window.dispatchEvent(new Event("clepsydra:closed"));
   keys.clear();
   tools.forEach((tool) => {
     tool.found = false;
@@ -769,6 +828,12 @@ window.addEventListener("keydown", (event) => {
     if (!event.repeat) startGame();
     return;
   }
+  if (key === "Escape" && !clepsydraOverlay.hidden) {
+    event.preventDefault();
+    closeClepsydra();
+    return;
+  }
+  if (!clepsydraOverlay.hidden) return;
   if (key === "e") {
     if (running) {
       event.preventDefault();
@@ -801,6 +866,10 @@ for (const button of touchControlButtons) {
   button.addEventListener("pointerdown", (event) => {
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
+    if (control === "interact") {
+      if (running) interactWithNearbyTool();
+      return;
+    }
     if (control === "jump" && running && player.grounded) {
       player.velocityY = -player.jumpSpeed;
       player.grounded = false;
@@ -815,6 +884,7 @@ for (const button of touchControlButtons) {
 }
 
 startButton.addEventListener("click", startGame);
+window.addEventListener("clepsydra:close-request", closeClepsydra);
 canvas.addEventListener("pointerdown", handleCanvasClick);
 window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resizeCanvas);

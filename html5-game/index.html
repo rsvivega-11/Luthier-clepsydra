@@ -7,6 +7,7 @@
     <title>Luthier's Workshop</title>
     <link rel="stylesheet" href="style.css">
     <script src="game.js" defer></script>
+    <script src="clepsydra.js" defer></script>
   </head>
   <body>
     <main class="game">
@@ -39,11 +40,75 @@
         <button type="button" data-control="left" aria-label="Move left">LEFT</button>
         <button type="button" data-control="jump" aria-label="Jump">JUMP</button>
         <button type="button" data-control="right" aria-label="Move right">RIGHT</button>
+        <button type="button" data-control="interact" aria-label="Interact">USE</button>
+      </div>
+
+      <div class="clepsydra-overlay" id="clepsydra-overlay" hidden>
+        <section class="clepsydra-panel" role="dialog" aria-modal="true" aria-labelledby="clepsydra-title">
+          <header class="clepsydra-header">
+            <div>
+              <p class="eyebrow">Soundboard-fret water clock</p>
+              <h2 id="clepsydra-title">The Fretboard Clepsydra</h2>
+            </div>
+            <button type="button" class="clepsydra-close" id="clepsydra-close">Close</button>
+          </header>
+
+          <p class="clepsydra-intro">Each meter beat sends a measured drip into the supply vessel. Prime the siphon and tune the flow to finish four measures at the receiver's 80% mark.</p>
+
+          <canvas id="clepsydra-canvas" width="760" height="340" aria-label="Animated fretboard meter, drip line, siphon, supply vessel, and receiver vessel"></canvas>
+
+          <div class="clepsydra-readouts" aria-live="polite">
+            <p>Measure <strong id="measure-readout">1 / 4</strong></p>
+            <p>Beat <strong id="beat-readout">Ready</strong></p>
+            <p>Supply <strong id="supply-readout">20%</strong></p>
+            <p>Receiver <strong id="receiver-readout">0%</strong></p>
+          </div>
+
+          <div class="clepsydra-controls">
+            <label class="clepsydra-field">
+              <span>Meter</span>
+              <select id="meter-setting">
+                <option value="4">4 / 4</option>
+                <option value="3">3 / 4</option>
+              </select>
+            </label>
+            <label class="clepsydra-field">
+              <span>Tempo <output id="tempo-value">90 BPM</output></span>
+              <input id="tempo-setting" type="range" min="45" max="160" value="90">
+            </label>
+            <label class="clepsydra-field">
+              <span>Drip per beat <output id="drip-value">8 ml</output></span>
+              <input id="drip-setting" type="range" min="2" max="16" value="8">
+            </label>
+            <label class="clepsydra-field">
+              <span>Supply start <output id="supply-start-value">20%</output></span>
+              <input id="supply-start-setting" type="range" min="0" max="60" value="20">
+            </label>
+            <label class="clepsydra-field">
+              <span>Receiver start <output id="receiver-start-value">0%</output></span>
+              <input id="receiver-start-setting" type="range" min="0" max="60" value="0">
+            </label>
+            <label class="clepsydra-field">
+              <span>Siphon crest <output id="crest-value">72%</output></span>
+              <input id="crest-setting" type="range" min="40" max="85" value="72">
+            </label>
+            <label class="clepsydra-field">
+              <span>Siphon flow <output id="flow-value">20 ml/beat</output></span>
+              <input id="flow-setting" type="range" min="5" max="30" value="20">
+            </label>
+          </div>
+
+          <div class="clepsydra-actions">
+            <button type="button" id="meter-run">Run meter</button>
+            <button type="button" class="clepsydra-secondary" id="meter-reset">Reset vessels</button>
+            <p id="clepsydra-status" role="status">Set the vessel starts and run four measures. Match the receiver to 80%.</p>
+          </div>
+        </section>
       </div>
 
       <footer class="game__footer">
         <p><kbd>A</kbd> / <kbd>&larr;</kbd> left | <kbd>D</kbd> / <kbd>&rarr;</kbd> right | <kbd>Space</kbd> jump</p>
-        <p><kbd>E</kbd> interact nearby | <kbd>R</kbd> restart level</p>
+        <p><kbd>E</kbd> use nearby tools / soundboard | <kbd>R</kbd> restart level</p>
       </footer>
     </main>
   </body>
