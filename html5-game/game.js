@@ -2,6 +2,11 @@ const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const foundDisplay = document.querySelector("#found");
 const timeDisplay = document.querySelector("#time");
+const roomDisplay = document.querySelector("#room-display");
+const roomStarsDisplay = document.querySelector("#room-stars");
+const frictionDisplay = document.querySelector("#friction-display");
+const previousRoomButton = document.querySelector("#previous-room");
+const nextRoomButton = document.querySelector("#next-room");
 const overlay = document.querySelector("#game-overlay");
 const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
@@ -14,12 +19,16 @@ const height = 560;
 const duration = 45;
 const groundY = 536;
 const keys = new Set();
+const rooms = [
+  { name: "Workbench", friction: 1700, frictionLabel: "HIGH FRICTION", tint: "rgba(255, 232, 188, 0.08)" },
+  { name: "Finishing Room", friction: 0, frictionLabel: "ZERO FRICTION", tint: "rgba(148, 193, 205, 0.14)" }
+];
 const tools = [
-  { name: "Hammer", type: "hammer", x: 242, y: 430, angle: -0.3, hitWidth: 54, hitHeight: 58, found: false },
-  { name: "Chisel", type: "chisel", x: 346, y: 497, angle: 0.3, hitWidth: 42, hitHeight: 56, found: false },
-  { name: "Hand plane", type: "plane", x: 598, y: 489, angle: -0.12, hitWidth: 74, hitHeight: 40, found: false },
-  { name: "Brush", type: "brush", x: 744, y: 455, angle: 0.38, hitWidth: 42, hitHeight: 58, found: false },
-  { name: "Ruler", type: "ruler", x: 818, y: 510, angle: -0.12, hitWidth: 82, hitHeight: 36, found: false }
+  { name: "Hammer", type: "hammer", x: 242, y: 430, angle: -0.3, hitWidth: 54, hitHeight: 58, room: 0, found: false },
+  { name: "Chisel", type: "chisel", x: 346, y: 497, angle: 0.3, hitWidth: 42, hitHeight: 56, room: 0, found: false },
+  { name: "Hand plane", type: "plane", x: 598, y: 489, angle: -0.12, hitWidth: 74, hitHeight: 40, room: 0, found: false },
+  { name: "Brush", type: "brush", x: 744, y: 455, angle: 0.38, hitWidth: 42, hitHeight: 58, room: 1, found: false },
+  { name: "Ruler", type: "ruler", x: 818, y: 510, angle: -0.12, hitWidth: 82, hitHeight: 36, room: 1, found: false }
 ];
 const player = {
   x: 170,
@@ -27,6 +36,7 @@ const player = {
   width: 30,
   height: 56,
   speed: 270,
+  acceleration: 1300,
   jumpSpeed: 650,
   gravity: 1700,
   velocityX: 0,
@@ -41,6 +51,7 @@ let timeLeft = duration;
 let lastFrame = 0;
 let animationFrame = 0;
 let pausedByClepsydra = false;
+let currentRoom = 0;
 
 function roundedRect(x, y, rectWidth, rectHeight, radius) {
   context.beginPath();
@@ -508,14 +519,21 @@ function drawWorkshop() {
   drawWall();
   drawBench();
   const nearbyTool = getNearbyTool();
-  tools.forEach((tool, index) => drawTool(tool, index, nearbyTool));
+  tools.forEach((tool, index) => {
+    if (tool.room === currentRoom) drawTool(tool, index, nearbyTool);
+  });
 
-  context.fillStyle = "rgba(255, 243, 218, 0.83)";
-  roundedRect(24, 292, 174, 27, 13);
+  context.fillStyle = "rgba(255, 243, 218, 0.91)";
+  roundedRect(24, 292, 232, 48, 13);
   context.fill();
   context.fillStyle = "#745238";
   context.font = "700 12px system-ui, sans-serif";
-  context.fillText("LUTHIER'S WORKSHOP", 39, 310);
+  context.fillText(`ROOM ${currentRoom + 1} - ${rooms[currentRoom].name.toUpperCase()}`, 39, 311);
+  context.font = "800 9px system-ui, sans-serif";
+  context.fillStyle = rooms[currentRoom].friction === 0 ? "#426b78" : "#805535";
+  context.fillText(rooms[currentRoom].frictionLabel, 39, 328);
+  context.fillStyle = rooms[currentRoom].tint;
+  context.fillRect(0, 0, width, height);
 }
 
 function drawPlayer() {
@@ -615,13 +633,21 @@ function drawGame() {
 
 function updateDisplays() {
   const foundCount = tools.filter((tool) => tool.found).length;
+  const roomTools = tools.filter((tool) => tool.room === currentRoom);
+  const roomStars = roomTools.filter((tool) => tool.found).length;
   foundDisplay.textContent = `${foundCount} / ${tools.length}`;
   timeDisplay.textContent = `${Math.ceil(timeLeft)}s`;
+  roomDisplay.textContent = `${currentRoom + 1} / ${rooms.length} - ${rooms[currentRoom].name}`;
+  roomStarsDisplay.textContent = `${"★".repeat(roomStars)}${"☆".repeat(roomTools.length - roomStars)} ${roomStars}/${roomTools.length}`;
+  frictionDisplay.textContent = rooms[currentRoom].frictionLabel;
+  previousRoomButton.disabled = !running;
+  nextRoomButton.disabled = !running;
 }
 
 function finishGame(won) {
   running = false;
   keys.clear();
+  updateDisplays();
   overlayTitle.textContent = won ? "Beautiful work!" : "Time's up!";
   overlayMessage.textContent = won
     ? "You found every tool. The guitar is ready for its final setup."
@@ -650,7 +676,7 @@ function isNearSoundboard() {
 function getNearbyTool() {
   const playerCenterY = player.y + player.height / 2;
   return tools
-    .filter((tool) => !tool.found)
+    .filter((tool) => !tool.found && tool.room === currentRoom)
     .map((tool) => ({
       tool,
       distance: Math.hypot(tool.x - player.x, tool.y - playerCenterY)
@@ -702,19 +728,32 @@ function updatePlayer(delta) {
   const movingLeft = keys.has("left");
   const movingRight = keys.has("right");
   const direction = Number(movingRight) - Number(movingLeft);
-  player.velocityX = direction * player.speed;
+  if (direction !== 0) {
+    player.velocityX += direction * player.acceleration * delta;
+  } else {
+    const friction = rooms[currentRoom].friction;
+    if (friction > 0) {
+      const frictionStep = friction * delta;
+      player.velocityX = Math.abs(player.velocityX) <= frictionStep
+        ? 0
+        : player.velocityX - Math.sign(player.velocityX) * frictionStep;
+    }
+  }
+  player.velocityX = Math.max(-player.speed, Math.min(player.speed, player.velocityX));
 
   if (direction !== 0) {
     player.facing = direction;
     player.walkTime += delta;
   }
 
-  player.x += player.velocityX * delta;
   const halfWidth = player.width / 2;
+  player.x += player.velocityX * delta;
   if (player.x - halfWidth < 0) {
-    player.x = halfWidth;
-  } else if (player.x + halfWidth > width) {
+    changeRoom(-1);
     player.x = width - halfWidth;
+  } else if (player.x + halfWidth > width) {
+    changeRoom(1);
+    player.x = halfWidth;
   }
 
   player.velocityY += player.gravity * delta;
@@ -745,7 +784,7 @@ function updatePlayer(delta) {
       && player.y < toolBottom
       && playerBottom > toolTop;
 
-    if (!tool.found && overlaps) {
+    if (!tool.found && tool.room === currentRoom && overlaps) {
       tool.found = true;
       collected = true;
     }
@@ -791,13 +830,28 @@ function startGame() {
   player.facing = 1;
   player.grounded = true;
   player.walkTime = 0;
+  currentRoom = 0;
   updateDisplays();
   overlay.hidden = true;
   running = true;
+  updateDisplays();
   lastFrame = performance.now();
   animationFrame = window.requestAnimationFrame(gameLoop);
   drawGame();
 }
+
+function changeRoom(direction) {
+  if (!running || !clepsydraOverlay.hidden) return;
+  currentRoom = (currentRoom + direction + rooms.length) % rooms.length;
+  player.velocityX = 0;
+  keys.delete("left");
+  keys.delete("right");
+  updateDisplays();
+  drawGame();
+}
+
+previousRoomButton.addEventListener("click", () => changeRoom(-1));
+nextRoomButton.addEventListener("click", () => changeRoom(1));
 
 function handleCanvasClick(event) {
   if (!running) return;

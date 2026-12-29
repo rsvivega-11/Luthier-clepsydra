@@ -69,6 +69,8 @@ h1 {
 
 .game__stats {
   gap: clamp(14px, 4vw, 34px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
   color: #785b3e;
 }
 
@@ -84,6 +86,35 @@ h1 {
   color: #3a2a20;
   font-size: 1.12rem;
   font-variant-numeric: tabular-nums;
+}
+
+.game__room-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.game__room-nav p {
+  flex: 1;
+  margin: 0;
+  color: #785b3e;
+  font-size: 0.82rem;
+}
+
+.game__room-nav strong {
+  color: #3a2a20;
+}
+
+.game__room-button {
+  min-height: 40px;
+  padding-inline: 16px;
+  background: #765d45;
+}
+
+.game__room-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .game__board {
@@ -371,20 +402,35 @@ button:focus-visible {
   }
 
   .game__header {
-    align-items: flex-end;
-    gap: 10px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
   }
 
   .game__stats {
-    gap: 12px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .game__stats p {
     font-size: 0.67rem;
+    text-align: left;
   }
 
   .game__stats strong {
     font-size: 0.98rem;
+  }
+
+  .game__room-nav {
+    gap: 7px;
+  }
+
+  .game__room-button {
+    min-height: 42px;
+    padding-inline: 9px;
+    font-size: 0.76rem;
   }
 
   .game__board {

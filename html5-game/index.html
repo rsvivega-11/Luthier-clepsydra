@@ -19,22 +19,30 @@
         <div class="game__stats" aria-live="polite">
           <p>Tools found <strong id="found">0 / 5</strong></p>
           <p>Time <strong id="time">45s</strong></p>
+          <p>Current room <strong id="room-display">1 / 2 - Workbench</strong></p>
+          <p>Room stars <strong id="room-stars">☆☆☆ 0/3</strong></p>
         </div>
       </header>
 
       <section class="game__board" aria-label="Acoustic guitar workshop game">
-        <canvas id="game-canvas" width="900" height="560" aria-label="Illustrated acoustic guitar workshop. Use A or Left to move left, D or Right to move right, Space to jump, E to interact with nearby tools, and R to restart.">
+        <canvas id="game-canvas" width="900" height="560" aria-label="Illustrated luthier workshop with high-friction and zero-friction rooms. Use the room buttons or walk to the edges to switch rooms.">
           Your browser does not support the HTML canvas element.
         </canvas>
         <div class="game__overlay" id="game-overlay">
           <div class="game__card">
             <p class="eyebrow">A quiet day in the shop</p>
             <h2 id="overlay-title">Ready the workbench</h2>
-            <p id="overlay-message">Move with A or Left and D or Right. Jump with Space, press E near a tool to interact, or R to restart. Find all five tools within 45 seconds.</p>
+            <p id="overlay-message">Move with A or Left and D or Right. Reach a room edge or use the room buttons to switch between high-friction and zero-friction rooms. Collect each room's tools to earn stars, and find all five tools within 45 seconds.</p>
             <button id="start-button" type="button">Start game</button>
           </div>
         </div>
       </section>
+
+      <nav class="game__room-nav" aria-label="Room navigation">
+        <p>Friction <strong id="friction-display">High</strong></p>
+        <button type="button" class="game__room-button" id="previous-room">Previous room</button>
+        <button type="button" class="game__room-button" id="next-room">Next room</button>
+      </nav>
 
       <div class="touch-controls" aria-label="Player controls">
         <button type="button" data-control="left" aria-label="Move left">LEFT</button>
