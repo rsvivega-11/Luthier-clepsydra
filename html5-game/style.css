@@ -104,6 +104,27 @@ canvas {
   touch-action: manipulation;
 }
 
+.touch-controls {
+  display: none;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.touch-controls button {
+  flex: 1;
+  min-height: 48px;
+  border: 1px solid rgba(112, 78, 48, 0.22);
+  background: #f7ebd5;
+  color: #61452f;
+  touch-action: none;
+  user-select: none;
+}
+
+.touch-controls button:active {
+  background: #e6d1ad;
+  transform: translateY(1px);
+}
+
 .game__overlay {
   position: absolute;
   inset: 0;
@@ -196,6 +217,10 @@ button:focus-visible {
   .game__board {
     border-width: 4px;
     border-radius: 13px;
+  }
+
+  .touch-controls {
+    display: flex;
   }
 
   .game__footer {

@@ -6,17 +6,34 @@ const overlay = document.querySelector("#game-overlay");
 const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
 const startButton = document.querySelector("#start-button");
+const touchControlButtons = document.querySelectorAll("[data-control]");
 
 const width = 900;
 const height = 560;
 const duration = 45;
+const groundY = 536;
+const keys = new Set();
 const tools = [
-  { name: "Hammer", type: "hammer", x: 242, y: 430, angle: -0.3, found: false },
-  { name: "Chisel", type: "chisel", x: 346, y: 497, angle: 0.3, found: false },
-  { name: "Hand plane", type: "plane", x: 598, y: 489, angle: -0.12, found: false },
-  { name: "Brush", type: "brush", x: 744, y: 455, angle: 0.38, found: false },
-  { name: "Ruler", type: "ruler", x: 818, y: 510, angle: -0.12, found: false }
+  { name: "Hammer", type: "hammer", x: 242, y: 430, angle: -0.3, hitWidth: 54, hitHeight: 58, found: false },
+  { name: "Chisel", type: "chisel", x: 346, y: 497, angle: 0.3, hitWidth: 42, hitHeight: 56, found: false },
+  { name: "Hand plane", type: "plane", x: 598, y: 489, angle: -0.12, hitWidth: 74, hitHeight: 40, found: false },
+  { name: "Brush", type: "brush", x: 744, y: 455, angle: 0.38, hitWidth: 42, hitHeight: 58, found: false },
+  { name: "Ruler", type: "ruler", x: 818, y: 510, angle: -0.12, hitWidth: 82, hitHeight: 36, found: false }
 ];
+const player = {
+  x: 170,
+  y: groundY - 56,
+  width: 30,
+  height: 56,
+  speed: 270,
+  jumpSpeed: 650,
+  gravity: 1700,
+  velocityX: 0,
+  velocityY: 0,
+  facing: 1,
+  grounded: true,
+  walkTime: 0
+};
 
 let running = false;
 let timeLeft = duration;
@@ -33,7 +50,7 @@ function resizeCanvas() {
   canvas.width = width * scale;
   canvas.height = height * scale;
   context.setTransform(scale, 0, 0, scale, 0, 0);
-  drawWorkshop();
+  drawGame();
 }
 
 function drawWindow() {
@@ -476,6 +493,101 @@ function drawWorkshop() {
   context.fillText("LUTHIER'S WORKSHOP", 39, 310);
 }
 
+function drawPlayer() {
+  const step = player.grounded && Math.abs(player.velocityX) > 0
+    ? Math.sin(player.walkTime * 12) * 4
+    : 0;
+  const airborne = !player.grounded;
+
+  context.save();
+  context.globalAlpha = airborne ? 0.18 : 0.3;
+  context.fillStyle = "#39291e";
+  context.beginPath();
+  context.ellipse(player.x, groundY + 2, airborne ? 13 : 19, 4, 0, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
+
+  context.save();
+  context.translate(player.x, player.y);
+  context.scale(player.facing, 1);
+  context.lineCap = "round";
+  context.lineJoin = "round";
+
+  context.strokeStyle = "#61432f";
+  context.lineWidth = 6;
+  context.beginPath();
+  context.moveTo(-5, 39);
+  context.lineTo(-7 - step, 49);
+  context.lineTo(-11 - step, 51);
+  context.moveTo(5, 39);
+  context.lineTo(7 + step, 49);
+  context.lineTo(11 + step, 51);
+  context.stroke();
+
+  context.fillStyle = "#473528";
+  roundedRect(-17 - step, 48, 13, 7, 3);
+  context.fill();
+  roundedRect(4 + step, 48, 13, 7, 3);
+  context.fill();
+
+  context.strokeStyle = "#bf8e5c";
+  context.lineWidth = 5;
+  context.beginPath();
+  context.moveTo(-10, 23);
+  context.lineTo(-15, 34 + step);
+  context.moveTo(10, 23);
+  context.lineTo(15, 34 - step);
+  context.stroke();
+
+  context.fillStyle = "#547454";
+  roundedRect(-12, 17, 24, 25, 7);
+  context.fill();
+  context.fillStyle = "#c18e57";
+  roundedRect(-8, 24, 16, 15, 3);
+  context.fill();
+  context.fillStyle = "#e2bd82";
+  context.fillRect(-8, 22, 16, 3);
+  context.strokeStyle = "#e7d0a6";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-7, 19);
+  context.lineTo(-5, 24);
+  context.moveTo(7, 19);
+  context.lineTo(5, 24);
+  context.stroke();
+
+  context.fillStyle = "#d4a875";
+  context.beginPath();
+  context.arc(0, 11, 10, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#65432e";
+  context.beginPath();
+  context.arc(0, 7, 10, Math.PI, Math.PI * 2);
+  context.lineTo(10, 10);
+  context.quadraticCurveTo(0, 4, -10, 10);
+  context.fill();
+  context.fillStyle = "#f0d7ac";
+  roundedRect(-12, 2, 24, 5, 3);
+  context.fill();
+
+  context.fillStyle = "#382b22";
+  context.beginPath();
+  context.arc(4, 12, 1.4, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#8b573b";
+  context.lineWidth = 1.4;
+  context.beginPath();
+  context.arc(4, 16, 3, 0.2, 1.2);
+  context.stroke();
+
+  context.restore();
+}
+
+function drawGame() {
+  drawWorkshop();
+  drawPlayer();
+}
+
 function updateDisplays() {
   const foundCount = tools.filter((tool) => tool.found).length;
   foundDisplay.textContent = `${foundCount} / ${tools.length}`;
@@ -484,6 +596,7 @@ function updateDisplays() {
 
 function finishGame(won) {
   running = false;
+  keys.clear();
   overlayTitle.textContent = won ? "Beautiful work!" : "Time's up!";
   overlayMessage.textContent = won
     ? "You found every tool. The guitar is ready for its final setup."
@@ -492,32 +605,109 @@ function finishGame(won) {
   overlay.hidden = false;
 }
 
+function collectTool(tool) {
+  if (!running || tool.found) return;
+  tool.found = true;
+  updateDisplays();
+  if (tools.every((item) => item.found)) finishGame(true);
+  drawGame();
+}
+
+function updatePlayer(delta) {
+  const movingLeft = keys.has("left");
+  const movingRight = keys.has("right");
+  const direction = Number(movingRight) - Number(movingLeft);
+  player.velocityX = direction * player.speed;
+
+  if (direction !== 0) {
+    player.facing = direction;
+    player.walkTime += delta;
+  }
+
+  player.x += player.velocityX * delta;
+  const halfWidth = player.width / 2;
+  if (player.x - halfWidth < 0) {
+    player.x = halfWidth;
+  } else if (player.x + halfWidth > width) {
+    player.x = width - halfWidth;
+  }
+
+  player.velocityY += player.gravity * delta;
+  player.y += player.velocityY * delta;
+  player.grounded = false;
+
+  if (player.y + player.height >= groundY) {
+    player.y = groundY - player.height;
+    player.velocityY = 0;
+    player.grounded = true;
+  } else if (player.y < 0) {
+    player.y = 0;
+    player.velocityY = 0;
+  }
+
+  const playerLeft = player.x - halfWidth;
+  const playerRight = player.x + halfWidth;
+  const playerBottom = player.y + player.height;
+  let collected = false;
+
+  for (const tool of tools) {
+    const toolLeft = tool.x - tool.hitWidth / 2;
+    const toolRight = tool.x + tool.hitWidth / 2;
+    const toolTop = tool.y - tool.hitHeight / 2;
+    const toolBottom = tool.y + tool.hitHeight / 2;
+    const overlaps = playerLeft < toolRight
+      && playerRight > toolLeft
+      && player.y < toolBottom
+      && playerBottom > toolTop;
+
+    if (!tool.found && overlaps) {
+      tool.found = true;
+      collected = true;
+    }
+  }
+
+  if (collected) {
+    updateDisplays();
+    if (tools.every((tool) => tool.found)) finishGame(true);
+  }
+}
+
 function gameLoop(timestamp) {
   if (!running) return;
   const delta = Math.min((timestamp - lastFrame) / 1000, 0.05);
   lastFrame = timestamp;
+  updatePlayer(delta);
   timeLeft = Math.max(0, timeLeft - delta);
   updateDisplays();
 
-  if (timeLeft === 0) {
+  if (running && timeLeft === 0) {
     finishGame(false);
-  } else {
-    animationFrame = window.requestAnimationFrame(gameLoop);
   }
+
+  drawGame();
+  if (running) animationFrame = window.requestAnimationFrame(gameLoop);
 }
 
 function startGame() {
   window.cancelAnimationFrame(animationFrame);
+  keys.clear();
   tools.forEach((tool) => {
     tool.found = false;
   });
   timeLeft = duration;
+  player.x = 170;
+  player.y = groundY - player.height;
+  player.velocityX = 0;
+  player.velocityY = 0;
+  player.facing = 1;
+  player.grounded = true;
+  player.walkTime = 0;
   updateDisplays();
   overlay.hidden = true;
   running = true;
   lastFrame = performance.now();
   animationFrame = window.requestAnimationFrame(gameLoop);
-  drawWorkshop();
+  drawGame();
 }
 
 function handleCanvasClick(event) {
@@ -532,16 +722,62 @@ function handleCanvasClick(event) {
     return !tool.found && horizontalDistance ** 2 + verticalDistance ** 2 <= 1;
   });
 
-  if (hitTool) {
-    hitTool.found = true;
-    updateDisplays();
-    drawWorkshop();
-    if (tools.every((tool) => tool.found)) finishGame(true);
+  if (hitTool) collectTool(hitTool);
+}
+
+const keyBindings = new Map([
+  ["ArrowLeft", "left"],
+  ["a", "left"],
+  ["ArrowRight", "right"],
+  ["d", "right"],
+  ["ArrowUp", "jump"],
+  ["w", "jump"],
+  [" ", "jump"]
+]);
+
+window.addEventListener("keydown", (event) => {
+  if (!running) return;
+
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const control = keyBindings.get(key);
+  if (!control) return;
+
+  event.preventDefault();
+  if (control === "jump" && !keys.has("jump") && running && player.grounded) {
+    player.velocityY = -player.jumpSpeed;
+    player.grounded = false;
   }
+  keys.add(control);
+});
+
+window.addEventListener("keyup", (event) => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const control = keyBindings.get(key);
+  if (control) keys.delete(control);
+});
+
+for (const button of touchControlButtons) {
+  const control = button.dataset.control;
+
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    if (control === "jump" && running && player.grounded) {
+      player.velocityY = -player.jumpSpeed;
+      player.grounded = false;
+    }
+    keys.add(control);
+  });
+
+  const releaseControl = () => keys.delete(control);
+  button.addEventListener("pointerup", releaseControl);
+  button.addEventListener("pointercancel", releaseControl);
+  button.addEventListener("lostpointercapture", releaseControl);
 }
 
 startButton.addEventListener("click", startGame);
 canvas.addEventListener("pointerdown", handleCanvasClick);
+window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resizeCanvas);
 
 resizeCanvas();
