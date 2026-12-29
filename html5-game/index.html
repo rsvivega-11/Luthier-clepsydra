@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10172a">
+    <title>Star Catcher</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game">
+      <header class="game__header">
+        <div>
+          <p class="eyebrow">A tiny arcade game</p>
+          <h1>Star Catcher</h1>
+        </div>
+        <div class="game__stats" aria-live="polite">
+          <p>Score <strong id="score">0</strong></p>
+          <p>Lives <strong id="lives">3</strong></p>
+        </div>
+      </header>
+
+      <section class="game__board" aria-label="Game area">
+        <canvas id="game-canvas" width="720" height="480" aria-label="Catch the falling stars with your basket">
+          Your browser does not support the HTML canvas element.
+        </canvas>
+        <div class="game__overlay" id="game-overlay">
+          <div class="game__card">
+            <p class="eyebrow">Ready when you are</p>
+            <h2 id="overlay-title">Catch the stars</h2>
+            <p id="overlay-message">Move your basket and catch as many stars as you can.</p>
+            <button id="start-button" type="button">Start game</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="game__footer">
+        <p>Move with <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></p>
+        <p>On touch screens, drag the basket</p>
+      </footer>
+    </main>
+  </body>
+</html>
