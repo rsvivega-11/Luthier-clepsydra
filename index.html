@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soundboard-Fret Clepsydra</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <header id="top-bar">
+      <div class="brand">
+        <span class="brand-icon">🎻</span>
+        <h1>Soundboard-Fret Clepsydra</h1>
+      </div>
+      <div class="controls-hint">
+        <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Move</span>
+        <span><kbd>Space</kbd> Jump</span>
+        <span><kbd>E</kbd> / Click Interact</span>
+        <span><kbd>R</kbd> Instant Restart</span>
+        <button id="mute-btn" type="button" title="Toggle Audio">🔊 Sound On</button>
+      </div>
+    </header>
+
+    <main id="canvas-container">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Overlay for Start / Win / Lose -->
+      <div id="overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <h2 id="overlay-title">Soundboard-Fret Clepsydra</h2>
+          <p id="overlay-subtitle"></p>
+          <div id="overlay-stats" class="overlay-stats"></div>
+          <div class="overlay-actions">
+            <button id="overlay-primary-btn" type="button" class="btn-primary">Start Game</button>
+            <button id="overlay-secondary-btn" type="button" class="btn-secondary hidden">Restart Level (R)</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
