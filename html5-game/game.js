@@ -349,7 +349,7 @@ function drawShavings() {
   }
 }
 
-function drawTool(tool, index) {
+function drawTool(tool, index, nearbyTool) {
   if (tool.found) {
     context.fillStyle = "rgba(231, 244, 210, 0.9)";
     context.beginPath();
@@ -478,12 +478,24 @@ function drawTool(tool, index) {
   context.fillText(String(index + 1), tool.x + 31, tool.y - 28);
   context.textBaseline = "alphabetic";
   context.textAlign = "start";
+
+  if (tool === nearbyTool) {
+    context.fillStyle = "#486448";
+    roundedRect(tool.x - 13, tool.y - 54, 26, 17, 7);
+    context.fill();
+    context.fillStyle = "#fff7e7";
+    context.font = "bold 10px system-ui, sans-serif";
+    context.textAlign = "center";
+    context.fillText("E", tool.x, tool.y - 42);
+    context.textAlign = "start";
+  }
 }
 
 function drawWorkshop() {
   drawWall();
   drawBench();
-  tools.forEach(drawTool);
+  const nearbyTool = getNearbyTool();
+  tools.forEach((tool, index) => drawTool(tool, index, nearbyTool));
 
   context.fillStyle = "rgba(255, 243, 218, 0.83)";
   roundedRect(24, 292, 174, 27, 13);
@@ -613,6 +625,23 @@ function collectTool(tool) {
   drawGame();
 }
 
+function getNearbyTool() {
+  const playerCenterY = player.y + player.height / 2;
+  return tools
+    .filter((tool) => !tool.found)
+    .map((tool) => ({
+      tool,
+      distance: Math.hypot(tool.x - player.x, tool.y - playerCenterY)
+    }))
+    .filter((item) => item.distance <= 96)
+    .sort((first, second) => first.distance - second.distance)[0]?.tool;
+}
+
+function interactWithNearbyTool() {
+  const nearbyTool = getNearbyTool();
+  if (nearbyTool) collectTool(nearbyTool);
+}
+
 function updatePlayer(delta) {
   const movingLeft = keys.has("left");
   const movingRight = keys.has("right");
@@ -730,15 +759,25 @@ const keyBindings = new Map([
   ["a", "left"],
   ["ArrowRight", "right"],
   ["d", "right"],
-  ["ArrowUp", "jump"],
-  ["w", "jump"],
   [" ", "jump"]
 ]);
 
 window.addEventListener("keydown", (event) => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (key === "r") {
+    event.preventDefault();
+    if (!event.repeat) startGame();
+    return;
+  }
+  if (key === "e") {
+    if (running) {
+      event.preventDefault();
+      if (!event.repeat) interactWithNearbyTool();
+    }
+    return;
+  }
   if (!running) return;
 
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   const control = keyBindings.get(key);
   if (!control) return;
 

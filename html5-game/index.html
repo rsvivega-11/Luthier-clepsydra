@@ -22,14 +22,14 @@
       </header>
 
       <section class="game__board" aria-label="Acoustic guitar workshop game">
-        <canvas id="game-canvas" width="900" height="560" aria-label="Illustrated acoustic guitar workshop. Move the luthier with arrow keys or A and D, jump with Space, W, or Up, and collect tools by touching them.">
+        <canvas id="game-canvas" width="900" height="560" aria-label="Illustrated acoustic guitar workshop. Use A or Left to move left, D or Right to move right, Space to jump, E to interact with nearby tools, and R to restart.">
           Your browser does not support the HTML canvas element.
         </canvas>
         <div class="game__overlay" id="game-overlay">
           <div class="game__card">
             <p class="eyebrow">A quiet day in the shop</p>
             <h2 id="overlay-title">Ready the workbench</h2>
-            <p id="overlay-message">Move with the arrow keys or A and D. Jump with Space, W, or Up. Find all five tools by touching them or tapping them within 45 seconds.</p>
+            <p id="overlay-message">Move with A or Left and D or Right. Jump with Space, press E near a tool to interact, or R to restart. Find all five tools within 45 seconds.</p>
             <button id="start-button" type="button">Start game</button>
           </div>
         </div>
@@ -42,8 +42,8 @@
       </div>
 
       <footer class="game__footer">
-        <p><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd> move | <kbd>Space</kbd> / <kbd>&uarr;</kbd> jump</p>
-        <p>Touch tools to collect them | Find all five in 45 seconds</p>
+        <p><kbd>A</kbd> / <kbd>&larr;</kbd> left | <kbd>D</kbd> / <kbd>&rarr;</kbd> right | <kbd>Space</kbd> jump</p>
+        <p><kbd>E</kbd> interact nearby | <kbd>R</kbd> restart level</p>
       </footer>
     </main>
   </body>
